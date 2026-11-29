@@ -1,8 +1,15 @@
-# qlibc
+<p align="center">
+  <img src="assets/logo.png" alt="qlibc logo" width="400"/>
+</p>
 
-A minimal freestanding C library for Linux and qunix. Subset of ISO C and POSIX no host libc.
+<p align="center">
+  A minimal freestanding C library for Linux and qunix.<br/>
+  Subset of ISO C and POSIX, no host libc.
+</p>
 
-Current release: **0.2.0**.
+<p align="center">
+  Current release: <strong>0.2.0</strong>
+</p>
 
 ## Building
 
