@@ -124,10 +124,14 @@ UTEST_CASE(in_c)
     EXPECT_EQ_INT(n, 1);
     EXPECT_EQ_STR(buf, "hel");
 
+    /* %5c needs exactly 5 characters: input failure before any conversion */
     n = sscanf("ab", "%5c", buf);
-    buf[2] = '\0';
+    EXPECT_EQ_INT(n, EOF);
+
+    /* failure after one conversion returns the count so far */
+    n = sscanf("xab", "%c%5c", &ch, buf);
     EXPECT_EQ_INT(n, 1);
-    EXPECT_EQ_STR(buf, "ab");
+    EXPECT_EQ_INT((unsigned char)ch, 'x');
 
     n = sscanf("x", "%c", &ch);
     EXPECT_EQ_INT(n, 1);
@@ -557,12 +561,11 @@ UTEST_CASE(in_i)
     EXPECT_EQ_INT(n, -1);
     n = sscanf("   ", "%i", &v);
     EXPECT_EQ_INT(n, -1);
+    /* a 0x prefix without hex digits is a matching failure */
     n = sscanf("0x", "%i", &v);
-    EXPECT_EQ_INT(n, 1);
-    EXPECT_EQ_INT(v, 0);
+    EXPECT_EQ_INT(n, 0);
     n = sscanf("0xg", "%i", &v);
-    EXPECT_EQ_INT(n, 1);
-    EXPECT_EQ_INT(v, 0);
+    EXPECT_EQ_INT(n, 0);
     n = sscanf("42abc", "%i", &v);
     EXPECT_EQ_INT(n, 1);
     EXPECT_EQ_INT(v, 42);
@@ -891,9 +894,9 @@ UTEST_CASE(in_x)
     EXPECT_EQ_INT(n, -1);
     n = sscanf("   ", "%x", &v);
     EXPECT_EQ_INT(n, -1);
+    /* a 0x prefix without hex digits is a matching failure */
     n = sscanf("0x", "%x", &v);
-    EXPECT_EQ_INT(n, 1);
-    EXPECT_EQ_UINT(v, 0u);
+    EXPECT_EQ_INT(n, 0);
     n = sscanf("42g", "%x", &v);
     EXPECT_EQ_INT(n, 1);
     EXPECT_EQ_UINT(v, 0x42u);

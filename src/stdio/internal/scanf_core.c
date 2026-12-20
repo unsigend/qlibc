@@ -96,6 +96,10 @@ static bool instr(struct reader *reader, char *dest, size_t width, int bhvs)
         n++;
     }
 
+    /* %Nc matches exactly N characters: running out is an input failure */
+    if (!bhvs && n < width)
+        return false;
+
     if (bhvs && dest)
         *dest = '\0';
 
@@ -140,6 +144,7 @@ static bool innum(struct reader *reader, size_t width, void *dest, int base,
     unsigned long long ull;
     int n = width ? MIN(width, INT_BUFFSZ - 1) : INT_BUFFSZ - 1;
     size_t leftn;
+    bool hexpfx = false;
 
     /* skip leading whitespace */
     while (isspace(c))
@@ -167,6 +172,7 @@ static bool innum(struct reader *reader, size_t width, void *dest, int base,
             c = reader->readc(reader->ctx);
             if (c == 'x' || c == 'X') {
                 base = 16;
+                hexpfx = true;
                 nbuf[i++] = '0';
                 nbuf[i++] = c;
             } else {
@@ -184,6 +190,7 @@ static bool innum(struct reader *reader, size_t width, void *dest, int base,
         if (c == '0') {
             int cc = reader->readc(reader->ctx);
             if (cc == 'x' || cc == 'X') {
+                hexpfx = true;
                 nbuf[i++] = '0';
                 nbuf[i++] = cc;
             } else {
@@ -195,6 +202,7 @@ static bool innum(struct reader *reader, size_t width, void *dest, int base,
             reader->unreadc(c, reader->ctx);
     }
 
+    int digits = i;
     while (i < n && (c = reader->readc(reader->ctx)) != EOF) {
         if (!isdigitc(c, base)) {
             reader->unreadc(c, reader->ctx);
@@ -218,7 +226,8 @@ static bool innum(struct reader *reader, size_t width, void *dest, int base,
     else
         ull = strtoull(nbuf, &end, base);
 
-    if (end == nbuf)
+    /* a 0x prefix with no hex digit after it is a matching failure */
+    if (end == nbuf || (hexpfx && i == digits))
         return false;
 
     storenum(dest, length, sign ? (unsigned long long)ll : ull);

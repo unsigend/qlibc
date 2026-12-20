@@ -17,6 +17,7 @@ jobs:
   build:
     name: ${{ matrix.arch }} (${{ matrix.mode }})
     runs-on: ${{ matrix.runner }}
+    container: ubuntu:26.04
     strategy:
       fail-fast: false
       matrix:
@@ -35,9 +36,11 @@ jobs:
     steps:
       - uses: actions/checkout@v5
 
-      - name: Install i386 toolchain
-        if: matrix.arch == 'i386'
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-multilib
+      - name: Install toolchain
+        run: |
+          apt-get update
+          apt-get install -y --no-install-recommends build-essential \
+            ${{ matrix.arch == 'i386' && 'gcc-multilib' || '' }}
 
       - name: Build
         run: make all
