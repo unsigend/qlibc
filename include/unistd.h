@@ -66,8 +66,8 @@ extern int fchown(int fd, uid_t uid, gid_t gid);
 extern int lchown(const char *path, uid_t uid, gid_t gid);
 extern int fchownat(int fd, const char *path, uid_t uid, gid_t gid, int flag);
 extern int link(const char *oldpath, const char *newpath);
-extern int linkat(int oldfd, const char *oldpath, int newfd, const char *newpath,
-                  int flag);
+extern int linkat(int oldfd, const char *oldpath, int newfd,
+                  const char *newpath, int flag);
 extern int symlink(const char *target, const char *linkpath);
 extern int symlinkat(const char *target, int newfd, const char *linkpath);
 extern ssize_t readlink(const char *path, char *buf, size_t bufsize);

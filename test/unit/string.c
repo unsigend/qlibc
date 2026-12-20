@@ -551,8 +551,8 @@ UTEST_CASE(strspn)
     EXPECT_EQ_UINT(strspn("ABCabc", "ABC"), 3);
     EXPECT_EQ_UINT(strspn("ABCabc", "abc"), 0);
     EXPECT_EQ_UINT(strspn("ABCabc", "AaBbCc"), 6);
-    EXPECT_EQ_UINT(strspn("abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnopqrstuvwxyz"),
-                   26);
+    EXPECT_EQ_UINT(
+        strspn("abcdefghijklmnopqrstuvwxyz", "abcdefghijklmnopqrstuvwxyz"), 26);
     EXPECT_EQ_UINT(strspn("abcdefghijklmnopqrstuvwxyz", "abc"), 3);
     EXPECT_EQ_UINT(strspn("abcdefghijklmnopqrstuvwxyz", "xyz"), 0);
     EXPECT_EQ_UINT(strspn("abcdef", "fedcba"), 6);

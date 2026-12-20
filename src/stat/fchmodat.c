@@ -21,5 +21,6 @@
 
 int fchmodat(int fd, const char *path, mode_t mode, int flag)
 {
-    return __syscall(SYS_fchmodat, (long)fd, (long)path, (long)mode, (long)flag);
+    return __syscall(SYS_fchmodat, (long)fd, (long)path, (long)mode,
+                     (long)flag);
 }

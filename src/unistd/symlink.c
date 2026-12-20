@@ -25,6 +25,7 @@ int symlink(const char *target, const char *linkpath)
 #ifdef SYS_symlink
     return __syscall(SYS_symlink, (long)target, (long)linkpath);
 #else
-    return __syscall(SYS_symlinkat, (long)target, (long)AT_FDCWD, (long)linkpath);
+    return __syscall(SYS_symlinkat, (long)target, (long)AT_FDCWD,
+                     (long)linkpath);
 #endif
 }

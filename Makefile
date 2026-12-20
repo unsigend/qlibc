@@ -30,6 +30,10 @@ DEPS := $(SRCS:%=$(DEPDIR)/%.d) $(CRT_OBJS:$(LIBDIR)/%=$(DEPDIR)/crt/%.d)
 
 -include $(DEPS)
 
+CLANG_FORMAT ?= $(firstword $(shell command -v clang-format) \
+                  $(wildcard /opt/homebrew/opt/llvm/bin/clang-format /usr/local/opt/llvm/bin/clang-format) \
+                  $(shell xcrun --find clang-format 2>/dev/null))
+
 DOCKER_NAME     := $(DOCKER_PREFIX)-$(ARCH)
 DOCKER_PLATFORM := linux/$(if $(filter aarch64,$(ARCH)),arm64,amd64)
 
@@ -87,7 +91,8 @@ clang:
 	@bear -- $(MAKE) --no-print-directory all test-build
 
 format:
-	@git ls-files -- '*.[ch]' ':!test/utest/*' | xargs clang-format -i
+	$(if $(CLANG_FORMAT),,$(error clang-format not found: install it (brew install clang-format) or pass CLANG_FORMAT=<path>))
+	@git ls-files -- '*.[ch]' ':!test/utest/*' | xargs $(CLANG_FORMAT) -i
 	@echo "  FMT   src include arch test"
 
 docker-image:

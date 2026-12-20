@@ -25,12 +25,12 @@
 
 static int failed;
 
-#define CHECK(cond)                                                    \
-    do {                                                               \
-        if (!(cond)) {                                                 \
-            printf("smoke: %s:%d: %s\n", __FILE__, __LINE__, #cond);   \
-            failed = 1;                                                \
-        }                                                              \
+#define CHECK(cond)                                                            \
+    do {                                                                       \
+        if (!(cond)) {                                                         \
+            printf("smoke: %s:%d: %s\n", __FILE__, __LINE__, #cond);           \
+            failed = 1;                                                        \
+        }                                                                      \
     } while (0)
 
 static int cmp_int(const void *a, const void *b)
@@ -41,14 +41,15 @@ static int cmp_int(const void *a, const void *b)
 int main(int argc, char *argv[])
 {
     char buf[64];
-    int nums[] = { 3, 1, 2 };
+    int nums[] = {3, 1, 2};
     char *s;
 
     CHECK(argc == 3);
     CHECK(argc == 3 && strcmp(argv[1], "a") == 0 && strcmp(argv[2], "b") == 0);
     CHECK(getenv("QLIBC_SMOKE") && strcmp(getenv("QLIBC_SMOKE"), "ok") == 0);
 
-    snprintf(buf, sizeof(buf), "%d %s %x %lld", -42, "str", 255, -1234567890123LL);
+    snprintf(buf, sizeof(buf), "%d %s %x %lld", -42, "str", 255,
+             -1234567890123LL);
     CHECK(strcmp(buf, "-42 str ff -1234567890123") == 0);
 
     s = strdup("qlibc");

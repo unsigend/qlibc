@@ -23,7 +23,8 @@ int fstatat(int fd, const char *__restrict path, struct stat *__restrict buf,
             int flag)
 {
 #ifdef SYS_fstatat64
-    return __syscall(SYS_fstatat64, (long)fd, (long)path, (long)buf, (long)flag);
+    return __syscall(SYS_fstatat64, (long)fd, (long)path, (long)buf,
+                     (long)flag);
 #else
     return __syscall(SYS_newfstatat, (long)fd, (long)path, (long)buf,
                      (long)flag);

@@ -448,10 +448,7 @@ UTEST_CASE(lldiv)
     EXPECT_EQ_INT(r.quot * 1000000000LL + r.rem, 9223372036854775807LL);
 }
 
-static int cmp_int_desc(const void *a, const void *b)
-{
-    return cmp_int(b, a);
-}
+static int cmp_int_desc(const void *a, const void *b) { return cmp_int(b, a); }
 
 static int sorted_int(const int *a, size_t n)
 {

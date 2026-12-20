@@ -20,17 +20,17 @@
 
 #include <feature.h>
 
-#define MS_RDONLY 1      /* read only */
-#define MS_NOSUID 2      /* ignore suid/sgid */
-#define MS_NODEV 4       /* no device files */
-#define MS_NOEXEC 8      /* no execute */
-#define MS_REMOUNT 32    /* alter flags of a mount */
-#define MS_BIND 4096     /* bind mount */
-#define MS_REC 16384     /* recursive */
-#define MS_SILENT 32768  /* no up-mount messages */
+#define MS_RDONLY 1     /* read only */
+#define MS_NOSUID 2     /* ignore suid/sgid */
+#define MS_NODEV 4      /* no device files */
+#define MS_NOEXEC 8     /* no execute */
+#define MS_REMOUNT 32   /* alter flags of a mount */
+#define MS_BIND 4096    /* bind mount */
+#define MS_REC 16384    /* recursive */
+#define MS_SILENT 32768 /* no up-mount messages */
 
-#define MNT_FORCE 1      /* force unmount */
-#define MNT_DETACH 2     /* lazy unmount */
+#define MNT_FORCE 1       /* force unmount */
+#define MNT_DETACH 2      /* lazy unmount */
 #define UMOUNT_NOFOLLOW 8 /* do not follow symlink */
 
 #ifdef __cplusplus

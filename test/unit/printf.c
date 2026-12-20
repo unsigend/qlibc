@@ -64,7 +64,9 @@ UTEST_CASE(out)
     EXPECT_EQ_INT(n, 3);
     EXPECT_EQ_STR(buf, "a'b");
 
-    n = snprintf(buf, sizeof(buf), "a\x41" "b");
+    n = snprintf(buf, sizeof(buf),
+                 "a\x41"
+                 "b");
     EXPECT_EQ_INT(n, 3);
     EXPECT_EQ_STR(buf, "aAb");
 
@@ -253,9 +255,8 @@ UTEST_CASE(s)
 {
     char buf[256];
     int n;
-    const char *longstr =
-        "01234567890123456789012345678901234567890123456789"
-        "01234567890123456789012345678901234567890123456789";
+    const char *longstr = "01234567890123456789012345678901234567890123456789"
+                          "01234567890123456789012345678901234567890123456789";
 
     n = snprintf(buf, sizeof(buf), "%s", "hello");
     EXPECT_EQ_INT(n, 5);
@@ -350,8 +351,8 @@ UTEST_CASE(s)
 
     n = snprintf(buf, 60, "%s", longstr);
     EXPECT_EQ_INT(n, 100);
-    EXPECT_EQ_STR(buf,
-                  "01234567890123456789012345678901234567890123456789012345678");
+    EXPECT_EQ_STR(
+        buf, "01234567890123456789012345678901234567890123456789012345678");
 
     n = snprintf(buf, sizeof(buf), "%8s", "hi");
     EXPECT_EQ_INT(n, 8);

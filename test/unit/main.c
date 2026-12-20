@@ -55,7 +55,6 @@ int main(int argc, char *argv[])
     }
 
     if (strcmp(suite, "all") == 0) {
-        printf("qlibc: running all test suites with %d threads\n", nthreads);
         UTEST_RUNSUITES_THREAD(nthreads);
     } else {
         /* one suite: show every case */
