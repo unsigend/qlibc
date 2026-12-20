@@ -14,62 +14,72 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-ROOTDIR := $(abspath ..)
+# Invoked from the root Makefile: make test, make test-<suite>, make smoke.
 
-include $(ROOTDIR)/mk/config.mk
-include $(ROOTDIR)/mk/toolchain.mk
+ROOT := ..
 
-CASEDIR  := cases
-EXTDIR   := external
-BUILDDIR := build
-OBJDIR   := $(BUILDDIR)/obj
-DEPDIR   := $(BUILDDIR)/dep
-BIN      := $(BUILDDIR)/qlibc-test
+include $(ROOT)/mk/config.mk
+include $(ROOT)/mk/toolchain.mk
 
-SRCS := $(shell find $(CASEDIR) $(EXTDIR) -name "*.c" 2>/dev/null)
-OBJS := $(patsubst %.c,$(OBJDIR)/%.c.o,$(SRCS))
-DEPS := $(patsubst $(OBJDIR)/%.o,$(DEPDIR)/%.d,$(OBJS))
+UNIT_DIR := $(BUILDDIR)/test-$(if $(filter 1,$(USE_HOST_LIBC)),host,qlibc)
+UNIT_BIN := $(UNIT_DIR)/qlibc-test
+SUITES_H := $(UNIT_DIR)/gen/suites.h
 
-CFLAGS_TEST := -I $(EXTDIR)/include
-CFLAGS_WARN_TEST := -Wall -Wextra
+UNIT_SRCS := $(sort $(wildcard unit/*.c)) utest/utest.c
+UNIT_OBJS := $(UNIT_SRCS:%=$(UNIT_DIR)/obj/%.o)
+SUITES    := $(basename $(notdir $(filter-out unit/main.c,$(wildcard unit/*.c))))
 
-BIN_DEPS := $(OBJS)
+SMOKE_DIR  := $(BUILDDIR)/smoke
+SMOKE_BIN  := $(SMOKE_DIR)/smoke
+SMOKE_OBJS := $(patsubst smoke/%,$(SMOKE_DIR)/%.o,$(sort $(wildcard smoke/*.c)))
+
+-include $(UNIT_OBJS:.o=.d) $(SMOKE_OBJS:.o=.d)
+
+UNIT_CFLAGS  := -std=$(STD_C) -pthread $(CFLAGS_OPT) $(CFLAGS_ARCH) \
+                -Wall -Wextra -Wno-format -fno-builtin -I utest -I $(dir $(SUITES_H))
+UNIT_LDFLAGS := -pthread $(CFLAGS_ARCH)
 
 ifeq ($(USE_HOST_LIBC),1)
-    CFLAGS  := -std=$(STD_C) $(CFLAGS_WARN_TEST) $(CFLAGS_OPT) $(CFLAGS_ARCH) \
-               $(CFLAGS_TEST) -pthread
-    LDFLAGS := -std=$(STD_C) $(CFLAGS_ARCH) -pthread
-    LDLIBS  :=
+    UNIT_CFLAGS += -D_POSIX_C_SOURCE=200809L
 else
-    CFLAGS  := -std=$(STD_C) $(CFLAGS_WARN_TEST) $(CFLAGS_OPT) $(CFLAGS_ARCH) \
-               $(CFLAGS_INC) $(CFLAGS_TEST) -pthread
-    LDFLAGS := -std=$(STD_C) $(CFLAGS_ARCH) -pthread
-    LDLIBS  := $(LIB)
-    QLIBC_SRCS := $(shell find $(ROOTDIR)/src -name "*.c" 2>/dev/null)
-    QLIBC_HDRS := $(shell find $(INCDIR) -name "*.h" 2>/dev/null)
-    $(OBJS): $(QLIBC_SRCS) $(QLIBC_HDRS)
-    BIN_DEPS += $(LIB)
-    $(LIB): $(QLIBC_SRCS) $(QLIBC_HDRS)
-	@$(MAKE) -C $(ROOTDIR) lib
+    UNIT_CFLAGS += $(CFLAGS_INC)
+    UNIT_LIBS   := $(STATIC_LIB)
 endif
 
--include $(DEPS)
+SUITES_LIST := $(foreach s,$(SUITES),QLIBC_SUITE($(s)))
+ifneq ($(SUITES_LIST),$(strip $(shell cat $(SUITES_H) 2>/dev/null)))
+    $(shell mkdir -p $(dir $(SUITES_H)) && \
+            printf '%s\n' $(foreach s,$(SUITES_LIST),'$(s)') > $(SUITES_H))
+endif
 
-$(OBJDIR)/%.c.o: %.c
-	@mkdir -p $(dir $@) $(dir $(DEPDIR)/$*.c.d)
-	@$(CC) $(CFLAGS) -MMD -MP -MF $(DEPDIR)/$*.c.d -MT $@ -c $< -o $@
-	@echo "  CC    $<"
+.PHONY: unit unit-build smoke
 
-$(BIN): $(BIN_DEPS)
+unit: unit-build
+	@echo "  RUN   $(UNIT_BIN:$(R)%=%) $(SUITE)"
+	@$(UNIT_BIN) $(SUITE)
+
+unit-build: $(UNIT_BIN)
+
+smoke: $(SMOKE_BIN)
+	@echo "  RUN   $(SMOKE_BIN:$(R)%=%)"
+	@env -i QLIBC_SMOKE=ok $(SMOKE_BIN) a b
+
+$(UNIT_BIN): $(UNIT_OBJS) $(UNIT_LIBS)
+	@$(CC) $(UNIT_LDFLAGS) -o $@ $(UNIT_OBJS) $(UNIT_LIBS)
+	@echo "  LD    $(@:$(R)%=%)"
+
+$(SMOKE_BIN): $(CRT_OBJS) $(SMOKE_OBJS) $(STATIC_LIB)
+	@$(CC) $(LDFLAGS_QLIBC) -o $@ $(CRT_OBJS) $(SMOKE_OBJS) $(STATIC_LIB) $(LDLIBS_QLIBC)
+	@echo "  LD    $(@:$(R)%=%)"
+
+$(UNIT_DIR)/obj/unit/main.c.o: $(SUITES_H)
+
+$(UNIT_DIR)/obj/%.c.o: %.c
 	@mkdir -p $(dir $@)
-	@$(CC) $(LDFLAGS) $(OBJS) $(LDLIBS) -o $@
-	@echo "  LD    $@"
+	@$(CC) $(UNIT_CFLAGS) -MMD -MP -c $< -o $@
+	@echo "  CC    test/$<"
 
-.PHONY: test clean
-
-test: $(BIN)
-	@echo "  RUN   $(BIN)"
-	@$(BIN)
-
-clean:
-	@rm -rf $(BUILDDIR)
+$(SMOKE_DIR)/%.c.o: smoke/%.c
+	@mkdir -p $(dir $@)
+	@$(CC) $(CFLAGS) -MMD -MP -c $< -o $@
+	@echo "  CC    test/$<"

@@ -1,0 +1,49 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    name: ${{ matrix.arch }} (${{ matrix.mode }})
+    runs-on: ${{ matrix.runner }}
+    strategy:
+      fail-fast: false
+      matrix:
+        arch: [x86_64, i386, aarch64]
+        mode: [debug, release]
+        include:
+          - arch: x86_64
+            runner: ubuntu-latest
+          - arch: i386
+            runner: ubuntu-latest
+          - arch: aarch64
+            runner: ubuntu-24.04-arm
+    env:
+      ARCH: ${{ matrix.arch }}
+      DEBUG: ${{ matrix.mode == 'debug' && '1' || '0' }}
+    steps:
+      - uses: actions/checkout@v5
+
+      - name: Install i386 toolchain
+        if: matrix.arch == 'i386'
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-multilib
+
+      - name: Build
+        run: make all
+
+      - name: Smoke test (qlibc only)
+        run: make smoke
+
+      - name: Unit tests (host libc)
+        run: make test

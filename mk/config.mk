@@ -14,13 +14,12 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-ARCH = aarch64
-CC = gcc-15
-LIBNAME = qlibc
-STD_C = c11
-BUILD_METHOD = static
-USE_HOST_LIBC = 0
-DEBUG = 1
+LIB_NAME      = qlibc
 VERSION_MAJOR = 0
 VERSION_MINOR = 2
 VERSION_PATCH = 0
+VERSION       = $(VERSION_MAJOR).$(VERSION_MINOR).$(VERSION_PATCH)
+STD_C         ?= c11
+DEBUG         ?= 1
+USE_HOST_LIBC ?= 1
+DOCKER_PREFIX ?= qlibc

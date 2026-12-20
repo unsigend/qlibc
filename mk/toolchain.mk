@@ -14,60 +14,66 @@
 # You should have received a copy of the GNU General Public License
 # along with this program.  If not, see <https://www.gnu.org/licenses/>.
 
-ROOTDIR ?= .
+R := $(if $(filter .,$(ROOT)),,$(ROOT)/)
 
-AS     := $(CC)
-LD     := $(CC)
-AR     ?= ar
+CROSS_COMPILE ?=
+ifeq ($(origin CC),default)
+    CC := $(CROSS_COMPILE)gcc
+endif
+ifeq ($(origin AR),default)
+    AR := $(CROSS_COMPILE)ar
+endif
 PYTHON ?= python3
 
-HOST_OS   := $(shell uname -s)
-HOST_ARCH := $(shell uname -m)
-
-INCDIR  := $(ROOTDIR)/include
-ARCHDIR := $(ROOTDIR)/arch
-LIBDIR  := $(ROOTDIR)/lib
-
-ifeq ($(ARCH),$(filter $(ARCH),i386 x86_64 aarch64))
-else
-    $(error unsupported ARCH '$(ARCH)' — valid: i386, x86_64, aarch64)
+TRIPLE := $(shell $(CC) -dumpmachine 2>/dev/null)
+ifndef ARCH
+    ARCH := $(firstword $(subst -, ,$(TRIPLE)))
+    ARCH := $(patsubst arm64,aarch64,$(patsubst i%86,i386,$(ARCH)))
 endif
+
+SUPPORTED_ARCH := i386 x86_64 aarch64
+ifeq ($(filter $(ARCH),$(SUPPORTED_ARCH)),)
+    $(error unsupported ARCH '$(ARCH)', valid: $(SUPPORTED_ARCH))
+endif
+
+ifneq ($(findstring darwin,$(TRIPLE)),)
+    TOOLCHAIN_ERROR := $(CC) targets $(TRIPLE), not Linux: run make docker, \
+                       or pass CROSS_COMPILE=<arch>-linux-gnu-
+endif
+
+INCDIR  := $(R)include
+ARCHDIR := $(R)arch
 
 ifeq ($(ARCH),i386)
     CFLAGS_ARCH := -m32
-else
-    CFLAGS_ARCH :=
 endif
 
 ifeq ($(DEBUG),1)
+    MODE       := debug
     CFLAGS_OPT := -O0 -g
 else
+    MODE       := release
     CFLAGS_OPT := -O2
 endif
 
-# freestanding
-CFLAGS_FREESTANDING := -ffreestanding -fno-builtin -nostdinc
+CFLAGS_FREESTANDING := -ffreestanding -fno-builtin -nostdinc -fno-stack-protector
 
-# warning
 CFLAGS_WARN := -Wall -Wextra -Werror
 CFLAGS_WARN += -Wstrict-prototypes
 CFLAGS_WARN += -Wmissing-prototypes
 CFLAGS_WARN += -Wno-implicit-fallthrough
 
-# include
 CFLAGS_INC := -I $(ARCHDIR)/$(ARCH) -I $(INCDIR) -I $(ARCHDIR)/generic
 
 CFLAGS  := -std=$(STD_C) $(CFLAGS_WARN) $(CFLAGS_FREESTANDING) \
            $(CFLAGS_OPT) $(CFLAGS_ARCH) $(CFLAGS_INC)
-LDFLAGS := -std=$(STD_C) -nostdlib -nolibc $(CFLAGS_ARCH)
-ARFLAGS := -rcs
+ARFLAGS := rcs
 
-ifeq ($(BUILD_METHOD),static)
-    LIB_SUFFIX := .a
-else ifeq ($(HOST_OS),Darwin)
-    LIB_SUFFIX := .dylib
-else
-    LIB_SUFFIX := .so
-endif
+LDFLAGS_QLIBC := $(CFLAGS_ARCH) -static -nostdlib
+LDLIBS_QLIBC  := -lgcc
 
-LIB := $(LIBDIR)/lib$(LIBNAME)$(LIB_SUFFIX)
+BUILDDIR   := $(R)build/$(ARCH)-$(MODE)
+LIBDIR     := $(BUILDDIR)/lib
+STATIC_LIB := $(LIBDIR)/lib$(LIB_NAME).a
+CRT_SRCS   := $(sort $(wildcard $(ARCHDIR)/$(ARCH)/crt/*.S))
+CRT_OBJS   := $(patsubst %.S,$(LIBDIR)/%.o,$(notdir $(CRT_SRCS)))
